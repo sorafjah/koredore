@@ -47,7 +47,7 @@ h1 .q{color:var(--accent)}
 .seg button.sel::before{content:'✓';color:var(--accent-d);font-weight:700}
 .seg .col{display:flex;flex-direction:column;line-height:1.2}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.chips button{justify-content:flex-start;padding-left:12px;white-space:nowrap;font-size:clamp(16px,2.3vw,20px)}
+.chips button{justify-content:flex-start;padding-left:12px;white-space:nowrap;font-size:clamp(15px,2.1vw,19px)}
 .chips button .emo{font-size:1.25em}
 .chips button.sel{border-color:#2f9e44;background:#ebfbee}
 .chips button:not(.sel){opacity:.55}
@@ -89,6 +89,7 @@ h1 .q{color:var(--accent)}
 .qrow{display:flex;align-items:center;justify-content:center;gap:12px;padding:2px 14px 8px;min-height:64px}
 #qtext{font-size:clamp(24px,5vmin,48px);font-weight:700;text-align:center;line-height:1.3}
 #qtext .em{color:var(--accent-d)}
+#qtext .pr{color:var(--ok);display:inline-block;animation:pop .3s ease-out}
 .say{flex:none;width:56px;height:56px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:26px;display:flex;align-items:center;justify-content:center}
 #cardsWrap{flex:1;min-height:0;padding:6px 14px 14px;display:flex;align-items:center;justify-content:center}
 #cards{display:grid;justify-content:center;align-content:center}
@@ -130,8 +131,6 @@ h1 .q{color:var(--accent)}
 #banner{position:fixed;left:0;right:0;top:40%;transform:translateY(-50%);display:none;justify-content:center;z-index:15;pointer-events:none}
 #banner.on{display:flex;animation:pop .3s ease-out}
 #banner span{color:#fff;font-weight:700;font-size:clamp(32px,7vw,64px);padding:14px 40px;border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-#praise{position:fixed;left:50%;top:12%;transform:translateX(-50%);font-size:clamp(28px,6vw,52px);font-weight:700;color:var(--ok);display:none;z-index:14;pointer-events:none;text-shadow:0 2px 0 #fff,0 0 12px #fff}
-#praise.on{display:block;animation:pop .3s ease-out}
 
 /* ===== けっか ===== */
 #result{align-items:center;justify-content:center;padding:16px;overflow-y:auto}
@@ -148,6 +147,9 @@ h1 .q{color:var(--accent)}
 .rcard .newb{display:inline-block;margin-top:6px;background:#2f9e44;color:#fff;border-radius:999px;padding:2px 12px;font-weight:700}
 
 @media (max-width:560px){
+  .seg button{position:relative;word-break:keep-all;font-size:16px;padding:6px 6px}
+  .seg button.sel::before{position:absolute;left:6px;top:3px;font-size:12px}
+  .seg button .s{font-size:.72em}
   .top{padding:6px 8px;gap:6px}
   .top .quit{padding:4px 8px}
   .dots{display:none}
@@ -249,7 +251,6 @@ h1 .q{color:var(--accent)}
 </div></div>
 
 <div id="banner"><span id="bannerTxt"></span></div>
-<div id="praise"></div>
 
 <script>
 'use strict';
@@ -266,7 +267,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 /* ---------- せってい ---------- */
 const S = {
   mode: 'solo', diff: 'normal', play: 'q10', speak: true, sound: true,
-  cats: new Set(['name','nakama','use','color','count','clock','money'])
+  cats: new Set(['name','nakama','use','color','shape','cs','count','clock','money'])
 };
 const NCHOICE = { easy: 2, normal: 4, hard: 6 };
 const PLAYERS = [{ name: 'あか', cls: 'p0' }, { name: 'あお', cls: 'p1' }];
@@ -333,18 +334,24 @@ const USE = [
 const emoHTML = e => `<span class="emo">${e}</span>`;
 
 const COLORS = [
-  { n:'あか',   a:'あかい',   c:'#e53935' },
-  { n:'あお',   a:'あおい',   c:'#1e5fd6' },
-  { n:'きいろ', a:'きいろい', c:'#f7c31a' },
-  { n:'みどり', a:'みどりの', c:'#2e9d4a' },
-  { n:'くろ',   a:'くろい',   c:'#2f2f2f' }
+  { n:'あか',     a:'あかい',     c:'#e53935', g:'w' },
+  { n:'オレンジ', a:'オレンジの', c:'#fb8c1a', g:'w' },
+  { n:'きいろ',   a:'きいろい',   c:'#f7c31a', g:'w' },
+  { n:'ピンク',   a:'ピンクの',   c:'#f06fa0', g:'w' },
+  { n:'みどり',   a:'みどりの',   c:'#2e9d4a', g:'c' },
+  { n:'あお',     a:'あおい',     c:'#1e5fd6', g:'c' },
+  { n:'むらさき', a:'むらさきの', c:'#8e44ad', g:'c' },
+  { n:'ちゃいろ', a:'ちゃいろの', c:'#8d5a35', g:'d' },
+  { n:'くろ',     a:'くろい',     c:'#2f2f2f', g:'d' }
 ];
 const SHAPES = [
-  { n:'まる',     id:'maru' },
-  { n:'しかく',   id:'shikaku' },
-  { n:'さんかく', id:'sankaku' },
-  { n:'ほし',     id:'hoshi' },
-  { n:'ハート',   id:'heart' }
+  { n:'まる',     id:'maru',    g:'r' },
+  { n:'ハート',   id:'heart',   g:'r' },
+  { n:'みかづき', id:'mikazuki',g:'r' },
+  { n:'さんかく', id:'sankaku', g:'p' },
+  { n:'ほし',     id:'hoshi',   g:'p' },
+  { n:'しかく',   id:'shikaku', g:'b' },
+  { n:'プラス',   id:'plus',    g:'b' }
 ];
 function starPts(cx, cy, R, r) {
   const p = [];
@@ -355,13 +362,16 @@ function starPts(cx, cy, R, r) {
   return p.join(' ');
 }
 function shapeSVG(sid, col) {
-  const st = `fill="${col}" stroke="#333" stroke-width="2.5" stroke-linejoin="round"`;
+  // 黒い ふちどりは なし。かどを まるくする ために おなじ いろの せんを ひく
+  const st = `fill="${col}" stroke="${col}" stroke-width="3" stroke-linejoin="round"`;
   let body = '';
   if (sid === 'maru') body = `<circle cx="50" cy="50" r="36" ${st}/>`;
-  if (sid === 'shikaku') body = `<rect x="16" y="16" width="68" height="68" rx="3" ${st}/>`;
-  if (sid === 'sankaku') body = `<polygon points="50,12 90,84 10,84" ${st}/>`;
+  if (sid === 'shikaku') body = `<rect x="17" y="17" width="66" height="66" rx="3" ${st}/>`;
+  if (sid === 'sankaku') body = `<polygon points="50,13 89,83 11,83" ${st}/>`;
   if (sid === 'hoshi') body = `<polygon points="${starPts(50, 53, 42, 18)}" ${st}/>`;
   if (sid === 'heart') body = `<path d="M50 86 C22 66 8 48 17 30 C25 14 44 15 50 31 C56 15 75 14 83 30 C92 48 78 66 50 86 Z" ${st}/>`;
+  if (sid === 'plus') body = `<path d="M38 14 H62 V38 H86 V62 H62 V86 H38 V62 H14 V38 H38 Z" ${st}/>`;
+  if (sid === 'mikazuki') body = `<path transform="translate(14 0)" d="M62 12 A40 40 0 1 0 62 88 A38 38 0 0 1 62 12 Z" ${st}/>`;
   return `<svg class="pic" viewBox="0 0 100 100">${body}</svg>`;
 }
 
@@ -382,18 +392,19 @@ function countSVG(k, e, rows2) {
 
 function clockSVG(h, m) {
   const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
-  let s = `<circle cx="50" cy="50" r="46" fill="#fff" stroke="#333" stroke-width="3"/>`;
-  for (let i = 0; i < 60; i++) {
-    const big = i % 5 === 0, a = i * 6 * Math.PI / 180, r1 = big ? 39 : 41.5, r2 = 44;
-    s += `<line x1="${(50 + r1 * Math.sin(a)).toFixed(2)}" y1="${(50 - r1 * Math.cos(a)).toFixed(2)}" x2="${(50 + r2 * Math.sin(a)).toFixed(2)}" y2="${(50 - r2 * Math.cos(a)).toFixed(2)}" stroke="#555" stroke-width="${big ? 1.8 : .7}"/>`;
+  // ふちは うすく、めもりは 12この ちいさな ぽちだけ、はりは ほそく みじかく
+  let s = `<circle cx="50" cy="50" r="45" fill="#fff" stroke="#d6cdbd" stroke-width="2"/>`;
+  for (let i = 0; i < 12; i++) {
+    const a = i * 30 * Math.PI / 180;
+    s += `<circle cx="${(50 + 40.5 * Math.sin(a)).toFixed(2)}" cy="${(50 - 40.5 * Math.cos(a)).toFixed(2)}" r="1.2" fill="#c4baa6"/>`;
   }
   for (let n = 1; n <= 12; n++) {
     const a = n * 30 * Math.PI / 180;
-    s += `<text x="${(50 + 32 * Math.sin(a)).toFixed(2)}" y="${(50 - 32 * Math.cos(a)).toFixed(2)}" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="BIZ UDPGothic,sans-serif" fill="#222">${n}</text>`;
+    s += `<text x="${(50 + 32 * Math.sin(a)).toFixed(2)}" y="${(50 - 32 * Math.cos(a)).toFixed(2)}" font-size="9.5" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="BIZ UDPGothic,sans-serif" fill="#5f574b">${n}</text>`;
   }
-  s += `<line x1="50" y1="50" x2="50" y2="27" stroke="#d6336c" stroke-width="5.5" stroke-linecap="round" transform="rotate(${ha} 50 50)"/>`;
-  s += `<line x1="50" y1="50" x2="50" y2="13" stroke="#1c5fd1" stroke-width="3" stroke-linecap="round" transform="rotate(${ma} 50 50)"/>`;
-  s += `<circle cx="50" cy="50" r="3.5" fill="#333"/>`;
+  s += `<line x1="50" y1="50" x2="50" y2="33" stroke="#e0527a" stroke-width="4.4" stroke-linecap="round" transform="rotate(${ha} 50 50)"/>`;
+  s += `<line x1="50" y1="50" x2="50" y2="22" stroke="#2f6fde" stroke-width="2.8" stroke-linecap="round" transform="rotate(${ma} 50 50)"/>`;
+  s += `<circle cx="50" cy="50" r="2.6" fill="#6b6256"/>`;
   return `<svg class="pic" viewBox="0 0 100 100">${s}</svg>`;
 }
 
@@ -469,24 +480,44 @@ function genUse() {
   return makeQ('use:' + u.q, `<span class="em">${u.q}</span> ${noun}は どれ？`, u.s, emoHTML(a.e), ds.map(d => emoHTML(d.e)));
 }
 
-function genColor() {
+function genColor() { // いろ だけ（かたちは ぜんぶ おなじ）
   const n = N() - 1;
-  if (S.diff === 'easy') {
-    if (Math.random() < 0.5) { // かたち だけ
-      const [a, ...ds] = sample(SHAPES, n + 1);
-      const col = pick(COLORS).c;
-      return makeQ('shape:' + a.id, `<span class="em">${a.n}</span>は どれ？`, `${a.n}は、どれ？`, shapeSVG(a.id, col), ds.map(d => shapeSVG(d.id, col)));
-    } else { // いろ だけ（おなじ かたち）
-      const [a, ...ds] = sample(COLORS, n + 1);
-      const sh = pick(SHAPES).id;
-      return makeQ('color:' + a.n, `<span class="em">${a.n}</span>は どれ？`, `${a.n}は、どれ？`, shapeSVG(sh, a.c), ds.map(d => shapeSVG(sh, d.c)));
-    }
-  }
+  const a = pick(COLORS), sh = pick(SHAPES).id;
+  const others = COLORS.filter(c => c !== a);
+  let ds;
+  if (S.diff === 'easy') ds = fillFrom(others, n, others.filter(c => c.g !== a.g));
+  else if (S.diff === 'hard') ds = fillFrom(others, n, others.filter(c => c.g === a.g));
+  else ds = fillFrom(others, n);
+  return makeQ('color:' + a.n, `<span class="em">${a.n}</span>は どれ？`, `${a.n}は、どれ？`, shapeSVG(sh, a.c), ds.map(d => shapeSVG(sh, d.c)));
+}
+
+function genShape() { // かたち だけ（いろは ぜんぶ おなじ）
+  const n = N() - 1;
+  const a = pick(SHAPES), col = pick(COLORS).c;
+  const others = SHAPES.filter(x => x !== a);
+  let ds;
+  if (S.diff === 'easy') ds = fillFrom(others, n, others.filter(x => x.g !== a.g));
+  else if (S.diff === 'hard') ds = fillFrom(others, n, others.filter(x => x.g === a.g));
+  else ds = fillFrom(others, n);
+  return makeQ('shape:' + a.id, `<span class="em">${a.n}</span>は どれ？`, `${a.n}は、どれ？`, shapeSVG(a.id, col), ds.map(d => shapeSVG(d.id, col)));
+}
+
+function genCS() { // いろ と かたち りょうほう
+  const n = N() - 1;
   const ac = pick(COLORS), as = pick(SHAPES);
-  const combos = [];
-  for (const c of COLORS) for (const s of SHAPES) if (!(c === ac && s === as)) combos.push({ c, s });
-  const near = combos.filter(x => x.c === ac || x.s === as);
-  const ds = S.diff === 'hard' ? fillFrom(combos, n, near) : fillFrom(combos, n);
+  const otherC = COLORS.filter(c => c !== ac), otherS = SHAPES.filter(x => x !== as);
+  const ds = [];
+  if (S.diff !== 'easy') {
+    // いろだけ おなじ もの、かたちだけ おなじ もの を いれて、りょうほう みないと えらべない ように する
+    const k = S.diff === 'normal' ? 1 : 2;
+    sample(otherS, k).forEach(x => ds.push({ c: ac, s: x }));
+    sample(otherC, k).forEach(c => ds.push({ c, s: as }));
+  }
+  const seen = new Set(ds.map(d => d.c.n + d.s.id)); seen.add(ac.n + as.id);
+  for (let g = 0; ds.length < n && g < 300; g++) { // のこりは いろも かたちも ちがう もの
+    const c = pick(otherC), x = pick(otherS), key = c.n + x.id;
+    if (!seen.has(key)) { seen.add(key); ds.push({ c, s: x }); }
+  }
   return makeQ('cs:' + ac.n + as.id, `<span class="em">${ac.a} ${as.n}</span>は どれ？`, `${ac.a}${as.n}は、どれ？`, shapeSVG(as.id, ac.c), ds.map(d => shapeSVG(d.s.id, d.c.c)));
 }
 
@@ -586,7 +617,9 @@ const CATS = [
   { id:'name',   label:'なまえ',       icon:'🍎', gen:genName },
   { id:'nakama', label:'なかま',       icon:'🚗', gen:genNakama },
   { id:'use',    label:'つかいかた',   icon:'✂️', gen:genUse },
-  { id:'color',  label:'いろ・かたち', icon:'🔺', gen:genColor },
+  { id:'color',  label:'いろ',         icon:'🎨', gen:genColor },
+  { id:'shape',  label:'かたち',       icon:'🔺', gen:genShape },
+  { id:'cs',     label:'いろ・かたち', icon:'🔷', gen:genCS },
   { id:'count',  label:'かず',         icon:'🍙', gen:genCount },
   { id:'clock',  label:'とけい',       icon:'🕒', gen:genClock },
   { id:'money',  label:'おかね',       icon:'💴', gen:genMoney }
@@ -619,8 +652,8 @@ function speak(t) {
 }
 
 /* ---------- スタート画面 ---------- */
-function load() { try { const d = JSON.parse(localStorage.getItem('koredore-set') || '{}'); if (d.cats) S.cats = new Set(d.cats); ['mode','diff','play','speak','sound'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; }); } catch (e) {} }
-function save() { try { localStorage.setItem('koredore-set', JSON.stringify({ mode:S.mode, diff:S.diff, play:S.play, speak:S.speak, sound:S.sound, cats:[...S.cats] })); } catch (e) {} }
+function load() { try { const d = JSON.parse(localStorage.getItem('koredore-set') || '{}'); if (d.cats) { S.cats = new Set(d.cats); if (!d.v && S.cats.has('color')) { S.cats.add('shape'); S.cats.add('cs'); } } ['mode','diff','play','speak','sound'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; }); } catch (e) {} }
+function save() { try { localStorage.setItem('koredore-set', JSON.stringify({ v:2, mode:S.mode, diff:S.diff, play:S.play, speak:S.speak, sound:S.sound, cats:[...S.cats] })); } catch (e) {} }
 function bestKey() { return [S.diff, S.play, [...S.cats].sort().join('+')].join('|'); }
 function getBest() { try { return JSON.parse(localStorage.getItem('koredore-best') || '{}')[bestKey()] || null; } catch (e) { return null; } }
 function setBest(v) { try { const all = JSON.parse(localStorage.getItem('koredore-best') || '{}'); all[bestKey()] = v; localStorage.setItem('koredore-best', JSON.stringify(all)); } catch (e) {} }
@@ -728,10 +761,8 @@ $('#cards').addEventListener('pointerdown', e => {
 });
 $('#sayBtn').onclick = () => { audioInit(); if (G && G.q) speak(G.q.say); };
 
-function praise() {
-  const el = $('#praise'); el.textContent = pick(['せいかい！', 'やったね！', 'いいね！', 'すごい！']);
-  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-  clearTimeout(praise.t); praise.t = setTimeout(() => el.classList.remove('on'), 650);
+function praise() { // お題の もじの ばしょを ほめことばに かえる（ほかの もじと かさならない）
+  $('#qtext').innerHTML = `<span class="pr">${pick(['せいかい！', 'やったね！', 'いいね！', 'すごい！'])}</span>`;
 }
 
 function tap(i) {
