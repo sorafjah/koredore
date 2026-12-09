@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>これは どれ？</title>
+<meta name="description" content="おだいに あう ものを よく見て タップする ゲーム。なまえ・なかま・つかいかた・いろ・かたち・かず・とけい・おかね。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff7e8; --ink:#2b2b2b; --sub:#6b6256; --line:#eadcc4;
+  --accent:#ff8a1f; --accent-d:#d96a00;
+  --p0:#e5484d; --p0-l:#ffe3e3; --p1:#2f6fde; --p1-l:#dfeaff;
+  --ok:#e03131; --ng:#1c6fd1;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:'BIZ UDPGothic','Hiragino Kaku Gothic ProN','Meiryo',sans-serif;
+  background:var(--bg); color:var(--ink); overflow:hidden;
+  user-select:none; -webkit-user-select:none; touch-action:manipulation;
+}
+button{font-family:inherit;color:inherit;cursor:pointer;min-height:44px;min-width:44px}
+.emo,.emoji{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+
+/* ===== スタート ===== */
+#start{overflow-y:auto;align-items:center;padding:max(16px,env(safe-area-inset-top)) 16px 28px}
+.wrap{width:100%;max-width:820px}
+h1{margin:6px 0 2px;text-align:center;font-size:clamp(34px,7vw,60px);letter-spacing:.06em}
+h1 .q{color:var(--accent)}
+.lead{text-align:center;color:var(--sub);margin:0 0 14px;font-size:clamp(15px,2.4vw,19px)}
+.sec{background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px 14px 14px;margin:10px 0}
+.sec h2{font-size:clamp(17px,2.6vw,21px);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.sec h2 small{font-weight:400;color:var(--sub);font-size:.8em}
+.seg{display:flex;gap:10px;flex-wrap:wrap}
+.seg button,.chips button{
+  flex:1 1 0; min-height:56px; border-radius:14px; border:3px solid var(--line);
+  background:#fffdf8; font-size:clamp(17px,2.6vw,22px); font-weight:700; padding:6px 10px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.seg button .s{display:block;font-size:.68em;font-weight:400;color:var(--sub)}
+.seg button.sel{border-color:var(--accent);background:#fff0de;box-shadow:inset 0 0 0 2px var(--accent)}
+.seg button.sel::before{content:'✓';color:var(--accent-d);font-weight:700}
+.seg .col{display:flex;flex-direction:column;line-height:1.2}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.chips button{justify-content:flex-start;padding-left:12px;white-space:nowrap;font-size:clamp(16px,2.3vw,20px)}
+.chips button .emo{font-size:1.25em}
+.chips button.sel{border-color:#2f9e44;background:#ebfbee}
+.chips button:not(.sel){opacity:.55}
+.chips button:not(.sel) .emo{filter:grayscale(1)}
+.chipnote{margin:8px 0 0;color:var(--sub);font-size:15px}
+.toggles{display:flex;gap:10px;flex-wrap:wrap}
+.toggles button{flex:1 1 160px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:#fffdf8;font-size:17px}
+.toggles button.sel{border-color:#2f9e44;background:#ebfbee}
+#goBtn{
+  display:block;width:100%;margin:16px 0 6px;min-height:76px;border:none;border-radius:20px;
+  background:var(--accent);color:#fff;font-size:clamp(26px,4.4vw,36px);font-weight:700;letter-spacing:.1em;
+  box-shadow:0 6px 0 var(--accent-d);
+}
+#goBtn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--accent-d)}
+#bestLine{text-align:center;color:var(--sub);min-height:1.4em;margin:6px 0 0}
+
+/* ===== ゲーム ===== */
+#game{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#game.p0{background:linear-gradient(var(--p0-l),var(--bg) 40%)}
+#game.p1{background:linear-gradient(var(--p1-l),var(--bg) 40%)}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.top .quit{border:2px solid var(--line);background:#fff;border-radius:12px;font-size:16px;padding:4px 12px;font-weight:700}
+.ptag{font-weight:700;font-size:clamp(16px,2.4vw,20px);padding:6px 14px;border-radius:999px;color:#fff;white-space:nowrap}
+.ptag.p0{background:var(--p0)} .ptag.p1{background:var(--p1)}
+.ptag.solo{background:#8a7a64}
+.status{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:12px;font-weight:700;font-size:clamp(15px,2.2vw,19px);min-width:0}
+.prog{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.prog .who{padding:2px 8px;border-radius:8px}
+.prog .who.act.p0{background:var(--p0);color:#fff}
+.prog .who.act.p1{background:var(--p1);color:#fff}
+.dots{display:flex;gap:4px}
+.dots i{width:12px;height:12px;border-radius:50%;background:#e3d7c3;display:block}
+.dots i.done{background:#f0b45a}
+.dots i.good{background:#2f9e44}
+.timer{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tbar{width:clamp(90px,22vw,260px);height:14px;border-radius:7px;background:#eadcc4;overflow:hidden}
+.tbar b{display:block;height:100%;background:#2f9e44;transition:width .2s linear}
+.tbar b.low{background:var(--ok)}
+.qrow{display:flex;align-items:center;justify-content:center;gap:12px;padding:2px 14px 8px;min-height:64px}
+#qtext{font-size:clamp(24px,5vmin,48px);font-weight:700;text-align:center;line-height:1.3}
+#qtext .em{color:var(--accent-d)}
+.say{flex:none;width:56px;height:56px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:26px;display:flex;align-items:center;justify-content:center}
+#cardsWrap{flex:1;min-height:0;padding:6px 14px 14px;display:flex;align-items:center;justify-content:center}
+#cards{display:grid;justify-content:center;align-content:center}
+.card{
+  width:var(--cs);height:var(--cs);position:relative;border-radius:clamp(12px,calc(var(--cs) * .1),24px);
+  background:#fff;border:3px solid var(--line);box-shadow:0 5px 0 #dfceb2;
+  display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;
+}
+.card:active{transform:translateY(3px);box-shadow:0 2px 0 #dfceb2}
+.card .emo{font-size:calc(var(--cs) * .56);line-height:1}
+.card svg.pic{width:90%;height:90%}
+.coins{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(var(--cs) * .025);padding:6%}
+.coins svg{display:block}
+.card .mark{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}
+.card .mark svg{width:86%;height:86%}
+.card.ok{border-color:var(--ok);box-shadow:0 5px 0 #f3b0b0}
+.card.ok .mark.o{display:flex;animation:pop .35s ease-out}
+.card.ng{opacity:.5}
+.card.ng .mark.x{display:flex}
+.card.show .mark.o{display:flex;opacity:.85}
+.card.hint{animation:glow 1s ease-in-out infinite}
+.card.shake{animation:shake .35s}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes glow{0%,100%{box-shadow:0 5px 0 #dfceb2,0 0 0 0 rgba(255,184,0,.0)}50%{box-shadow:0 5px 0 #dfceb2,0 0 0 calc(var(--cs) * .05) rgba(255,184,0,.75)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+/* ===== 重ね表示 ===== */
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(40,30,20,.45);z-index:20;padding:16px}
+.ov.on{display:flex}
+.box{background:#fff;border-radius:22px;padding:22px 22px 18px;width:min(560px,100%);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.box h3{font-size:clamp(24px,4.4vw,34px);margin:4px 0 12px}
+.box p{font-size:clamp(17px,2.6vw,21px);margin:6px 0 14px;color:var(--sub)}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btns button{flex:1 1 140px;min-height:60px;border-radius:16px;border:none;font-size:clamp(19px,3vw,24px);font-weight:700}
+.b-main{background:var(--accent);color:#fff;box-shadow:0 4px 0 var(--accent-d)}
+.b-sub{background:#f1e8da;box-shadow:0 4px 0 #d8c9b1}
+.b-p0{background:var(--p0);color:#fff;box-shadow:0 4px 0 #a32b2f}
+.b-p1{background:var(--p1);color:#fff;box-shadow:0 4px 0 #1d4aa0}
+#banner{position:fixed;left:0;right:0;top:40%;transform:translateY(-50%);display:none;justify-content:center;z-index:15;pointer-events:none}
+#banner.on{display:flex;animation:pop .3s ease-out}
+#banner span{color:#fff;font-weight:700;font-size:clamp(32px,7vw,64px);padding:14px 40px;border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#praise{position:fixed;left:50%;top:12%;transform:translateX(-50%);font-size:clamp(28px,6vw,52px);font-weight:700;color:var(--ok);display:none;z-index:14;pointer-events:none;text-shadow:0 2px 0 #fff,0 0 12px #fff}
+#praise.on{display:block;animation:pop .3s ease-out}
+
+/* ===== けっか ===== */
+#result{align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#result .box{width:min(760px,100%)}
+.res{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:6px 0 16px}
+.rcard{flex:1 1 240px;border-radius:18px;padding:14px;border:3px solid var(--line);background:#fffdf8}
+.rcard.p0{border-color:var(--p0)} .rcard.p1{border-color:var(--p1)}
+.rcard .nm{font-weight:700;font-size:22px}
+.rcard .big{font-size:clamp(40px,8vw,64px);font-weight:700;line-height:1.1;margin:6px 0}
+.rcard .big small{font-size:.4em}
+.rcard .stars{font-size:clamp(30px,6vw,44px);color:#f5b400;letter-spacing:.08em}
+.rcard .stars .off{color:#e6dccb}
+.rcard .det{color:var(--sub);font-size:17px;margin-top:4px}
+.rcard .newb{display:inline-block;margin-top:6px;background:#2f9e44;color:#fff;border-radius:999px;padding:2px 12px;font-weight:700}
+
+@media (max-width:560px){
+  .top{padding:6px 8px;gap:6px}
+  .top .quit{padding:4px 8px}
+  .dots{display:none}
+  .say{width:48px;height:48px;font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== スタート画面 ===== -->
+<section id="start" class="screen on">
+  <div class="wrap">
+    <h1>これは どれ<span class="q">？</span></h1>
+    <p class="lead">おだいを よんで、あう ものを タップしよう</p>
+
+    <div class="sec">
+      <h2>だれが あそぶ？</h2>
+      <div class="seg" data-key="mode">
+        <button data-v="solo"><span class="emo">🙋</span>ひとりで</button>
+        <button data-v="duo"><span class="emo">🤝</span>ふたりで こうたい</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>おだい <small>（タップで オン・オフ）</small></h2>
+      <div class="chips" id="chips"></div>
+      <p class="chipnote" id="chipnote"></p>
+    </div>
+
+    <div class="sec">
+      <h2>むずかしさ</h2>
+      <div class="seg" data-key="diff">
+        <button data-v="easy"><span class="col">やさしい<span class="s">えらぶのは 2つ・ヒントあり</span></span></button>
+        <button data-v="normal"><span class="col">ふつう<span class="s">えらぶのは 4つ</span></span></button>
+        <button data-v="hard"><span class="col">むずかしい<span class="s">6つ・にて いる もの</span></span></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>あそびかた</h2>
+      <div class="seg" data-key="play">
+        <button data-v="q10"><span class="col">10もん<span class="s">はやさも はかるよ</span></span></button>
+        <button data-v="t60"><span class="col">60びょう<span class="s">なんもん できるかな</span></span></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>せってい</h2>
+      <div class="toggles">
+        <button id="tgSpeak">🔊 おだいを よみあげる</button>
+        <button id="tgSound">🎵 こうかおん</button>
+      </div>
+    </div>
+
+    <button id="goBtn">はじめる</button>
+    <p id="bestLine"></p>
+  </div>
+</section>
+
+<!-- ===== ゲーム画面 ===== -->
+<section id="game" class="screen">
+  <div class="top">
+    <button class="quit" id="quitBtn">✕ やめる</button>
+    <span class="ptag solo" id="ptag">ひとり</span>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="qrow">
+    <button class="say" id="sayBtn" aria-label="よみあげ">🔊</button>
+    <div id="qtext"></div>
+  </div>
+  <div id="cardsWrap"><div id="cards"></div></div>
+</section>
+
+<!-- ===== けっか ===== -->
+<section id="result" class="screen">
+  <div class="box">
+    <h3 id="resTitle">おしまい！</h3>
+    <div class="res" id="resBody"></div>
+    <div class="btns">
+      <button class="b-main" id="againBtn">もういちど</button>
+      <button class="b-sub" id="homeBtn">さいしょに もどる</button>
+    </div>
+  </div>
+</section>
+
+<div class="ov" id="quitOv"><div class="box">
+  <h3>やめますか？</h3>
+  <div class="btns">
+    <button class="b-sub" id="quitNo">つづける</button>
+    <button class="b-main" id="quitYes">やめる</button>
+  </div>
+</div></div>
+
+<div class="ov" id="handOv"><div class="box">
+  <h3 id="handTitle">つぎは あお の ばん！</h3>
+  <p>こうたい してね。じゅんびが できたら おしてね。</p>
+  <div class="btns"><button class="b-p1" id="handGo">はじめる</button></div>
+</div></div>
+
+<div id="banner"><span id="bannerTxt"></span></div>
+<div id="praise"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   これは どれ？  ― 「ちゃんと見て押す」タップゲーム 1
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sample = (a, n) => shuffle(a).slice(0, n);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- せってい ---------- */
+const S = {
+  mode: 'solo', diff: 'normal', play: 'q10', speak: true, sound: true,
+  cats: new Set(['name','nakama','use','color','count','clock','money'])
+};
+const NCHOICE = { easy: 2, normal: 4, hard: 6 };
+const PLAYERS = [{ name: 'あか', cls: 'p0' }, { name: 'あお', cls: 'p1' }];
+const Q_PER_PLAYER = 10, TIME_LIMIT = 60;
+
+/* ---------- もの の データ ---------- */
+const RAW = {
+  fruit:  ['food',  '🍎:りんご 🍊:みかん 🍌:バナナ 🍇:ぶどう 🍑:もも 🍒:さくらんぼ 🍍:パイナップル 🍋:レモン 🥝:キウイ'],
+  veg:    ['food',  '🥕:にんじん 🍅:トマト 🥒:きゅうり 🌽:とうもろこし 🥦:ブロッコリー 🍆:なす 🧅:たまねぎ 🥔:じゃがいも'],
+  dish:   ['food',  '🍙:おにぎり 🍞:パン 🍜:ラーメン 🍛:カレー 🍣:すし 🍔:ハンバーガー 🍕:ピザ 🍰:ケーキ 🍦:ソフトクリーム 🍩:ドーナツ 🍳:めだまやき'],
+  animal: ['life',  '🐶:いぬ 🐱:ねこ 🐰:うさぎ 🐘:ぞう 🦒:きりん 🐼:パンダ 🦁:ライオン 🐵:さる 🐻:くま 🐷:ぶた 🐮:うし 🐴:うま 🐭:ねずみ 🐯:とら'],
+  bug:    ['life',  '🦋:ちょう 🐝:はち 🐞:てんとうむし 🐜:あり 🐛:いもむし'],
+  sea:    ['life',  '🐟:さかな 🐙:たこ 🐳:くじら 🦀:かに 🐬:いるか 🦑:いか'],
+  ride:   ['ride',  '🚗:くるま 🚌:バス 🚃:でんしゃ 🚲:じてんしゃ ✈️:ひこうき 🚢:ふね 🚑:きゅうきゅうしゃ 🚒:しょうぼうしゃ 🚓:パトカー 🚕:タクシー 🚀:ロケット'],
+  study:  ['study', '✏️:えんぴつ ✂️:はさみ 📏:じょうぎ 📐:さんかくじょうぎ 🖍️:クレヨン 📓:ノート 🖊️:ペン 📎:クリップ 📕:ほん'],
+  wear:   ['wear',  '👕:シャツ 👖:ズボン 👗:ワンピース 🧥:コート 🧦:くつした 🧢:ぼうし 👟:くつ 🧤:てぶくろ 🧣:マフラー'],
+  tool:   ['tool',  '⏰:とけい ☂️:かさ 🪥:はブラシ 🥢:はし 🧹:ほうき 📱:スマホ 🔑:かぎ 🛏️:ベッド 📺:テレビ 🥄:スプーン 🍴:フォーク 🪑:いす']
+};
+const ITEMS = [];
+for (const g in RAW) {
+  const [G, list] = RAW[g];
+  for (const tok of list.split(' ')) { const [e, n] = tok.split(':'); ITEMS.push({ e, n, g, G }); }
+}
+const byE = e => ITEMS.find(i => i.e === e);
+
+/* なかま */
+const NAKAMA = [
+  { id:'food',   w:'たべもの',          ans:i=>i.G==='food',  far:i=>i.G!=='food',                     near:i=>i.G==='tool' },
+  { id:'fruit',  w:'くだもの',          ans:i=>i.g==='fruit', far:i=>i.G!=='food',                     near:i=>i.g==='veg'||i.g==='dish' },
+  { id:'veg',    w:'やさい',            ans:i=>i.g==='veg',   far:i=>i.G!=='food',                     near:i=>i.g==='fruit'||i.g==='dish' },
+  { id:'animal', w:'どうぶつ',          ans:i=>i.g==='animal',far:i=>i.G!=='life',                     near:null },
+  { id:'bug',    w:'むし',              ans:i=>i.g==='bug',   far:i=>i.G!=='life',                     near:i=>i.g==='animal'||i.g==='sea' },
+  { id:'sea',    w:'うみの いきもの',   ans:i=>i.g==='sea',   far:i=>i.G!=='life',                     near:i=>i.g==='animal'||i.g==='bug' },
+  { id:'ride',   w:'のりもの',          ans:i=>i.G==='ride',  far:i=>i.G!=='ride',                     near:null },
+  { id:'study',  w:'べんきょうで つかう もの', ans:i=>i.G==='study', far:i=>i.G!=='study'&&i.G!=='tool', near:i=>i.G==='wear' },
+  { id:'wear',   w:'みに つける もの',  ans:i=>i.G==='wear',  far:i=>i.G!=='wear',                     near:i=>i.G==='study' }
+];
+
+/* つかいかた */
+const USE = [
+  { q:'かみを きる ときに つかう', s:'紙を切るときに使うものはどれ？', a:['✂️'] },
+  { q:'じを かく ときに つかう', s:'字を書くときに使うものはどれ？', a:['✏️','🖊️','🖍️'] },
+  { q:'じかんを みる ときに つかう', s:'時間を見るときに使うものはどれ？', a:['⏰'], ng:['📱'] },
+  { q:'あめの ひに さす', s:'雨の日にさすものはどれ？', a:['☂️'], ng:['🧥'] },
+  { q:'はを みがく ときに つかう', s:'歯をみがくときに使うものはどれ？', a:['🪥'] },
+  { q:'ごはんを たべる ときに つかう', s:'ごはんを食べるときに使うものはどれ？', a:['🥢','🥄','🍴'], ngG:['food'] },
+  { q:'へやを そうじ する ときに つかう', s:'部屋をそうじするときに使うものはどれ？', a:['🧹'] },
+  { q:'ねる ときに つかう', s:'寝るときに使うものはどれ？', a:['🛏️'] },
+  { q:'でんわを する ときに つかう', s:'電話をするときに使うものはどれ？', a:['📱'] },
+  { q:'ドアの かぎを あける', s:'ドアのかぎを開けるものはどれ？', a:['🔑'] },
+  { q:'まっすぐな せんを ひく ときに つかう', s:'まっすぐな線を引くときに使うものはどれ？', a:['📏','📐'], ng:['✏️','🖊️','🖍️'] },
+  { q:'さむい ひに てに つける', s:'寒い日に手につけるものはどれ？', a:['🧤'] },
+  { q:'さむい ひに くびに まく', s:'寒い日に首にまくものはどれ？', a:['🧣'] },
+  { q:'あたまに かぶる', s:'頭にかぶるものはどれ？', a:['🧢'] },
+  { q:'あしに はく', s:'足にはくものはどれ？', a:['👟','🧦'], ng:['👖'] },
+  { q:'すわる ときに つかう', s:'座るときに使うものはどれ？', a:['🪑'], ng:['🛏️'] },
+  { q:'そらを とぶ', s:'空を飛ぶものはどれ？', a:['✈️','🚀'] },
+  { q:'うみを すすむ', s:'海を進むものはどれ？', a:['🚢'], ng:['🐟','🐙','🐳','🦀','🐬','🦑'] },
+  { q:'けがを した ひとを はこぶ', s:'けがをした人を運ぶ車はどれ？', a:['🚑'] },
+  { q:'かじの ひを けす', s:'火事の火を消す車はどれ？', a:['🚒'] }
+];
+
+/* ---------- え を つくる ---------- */
+const emoHTML = e => `<span class="emo">${e}</span>`;
+
+const COLORS = [
+  { n:'あか',   a:'あかい',   c:'#e53935' },
+  { n:'あお',   a:'あおい',   c:'#1e5fd6' },
+  { n:'きいろ', a:'きいろい', c:'#f7c31a' },
+  { n:'みどり', a:'みどりの', c:'#2e9d4a' },
+  { n:'くろ',   a:'くろい',   c:'#2f2f2f' }
+];
+const SHAPES = [
+  { n:'まる',     id:'maru' },
+  { n:'しかく',   id:'shikaku' },
+  { n:'さんかく', id:'sankaku' },
+  { n:'ほし',     id:'hoshi' },
+  { n:'ハート',   id:'heart' }
+];
+function starPts(cx, cy, R, r) {
+  const p = [];
+  for (let i = 0; i < 10; i++) {
+    const rad = (i % 2 ? r : R), a = -Math.PI / 2 + i * Math.PI / 5;
+    p.push((cx + rad * Math.cos(a)).toFixed(1) + ',' + (cy + rad * Math.sin(a)).toFixed(1));
+  }
+  return p.join(' ');
+}
+function shapeSVG(sid, col) {
+  const st = `fill="${col}" stroke="#333" stroke-width="2.5" stroke-linejoin="round"`;
+  let body = '';
+  if (sid === 'maru') body = `<circle cx="50" cy="50" r="36" ${st}/>`;
+  if (sid === 'shikaku') body = `<rect x="16" y="16" width="68" height="68" rx="3" ${st}/>`;
+  if (sid === 'sankaku') body = `<polygon points="50,12 90,84 10,84" ${st}/>`;
+  if (sid === 'hoshi') body = `<polygon points="${starPts(50, 53, 42, 18)}" ${st}/>`;
+  if (sid === 'heart') body = `<path d="M50 86 C22 66 8 48 17 30 C25 14 44 15 50 31 C56 15 75 14 83 30 C92 48 78 66 50 86 Z" ${st}/>`;
+  return `<svg class="pic" viewBox="0 0 100 100">${body}</svg>`;
+}
+
+const COUNT_EMO = ['🍎','🍙','⭐','🎈','🍬','🍩','⚽'];
+function countSVG(k, e, rows2) {
+  // 5この わく（2だんなら 10この わく）に ひだりから ならべる
+  const bw = 17, bh = 21, x0 = 50 - bw * 2.5;
+  const rows = rows2 || k > 5 ? 2 : 1, y0 = rows === 1 ? 50 - bh / 2 : 50 - bh;
+  let s = `<rect x="${x0}" y="${y0}" width="${bw * 5}" height="${bh * rows}" rx="2" fill="#fffaf0" stroke="#c9b89a" stroke-width="1"/>`;
+  for (let i = 1; i < 5; i++) s += `<line x1="${x0 + bw * i}" y1="${y0}" x2="${x0 + bw * i}" y2="${y0 + bh * rows}" stroke="#d9cbb2" stroke-width=".8"/>`;
+  if (rows === 2) s += `<line x1="${x0}" y1="${y0 + bh}" x2="${x0 + bw * 5}" y2="${y0 + bh}" stroke="#d9cbb2" stroke-width=".8"/>`;
+  for (let i = 0; i < k; i++) {
+    const r = Math.floor(i / 5), c = i % 5;
+    s += `<text x="${x0 + bw * c + bw / 2}" y="${y0 + bh * r + bh / 2 + 1}" font-size="12.5" text-anchor="middle" dominant-baseline="central" class="emoji">${e}</text>`;
+  }
+  return `<svg class="pic" viewBox="0 0 100 100">${s}</svg>`;
+}
+
+function clockSVG(h, m) {
+  const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
+  let s = `<circle cx="50" cy="50" r="46" fill="#fff" stroke="#333" stroke-width="3"/>`;
+  for (let i = 0; i < 60; i++) {
+    const big = i % 5 === 0, a = i * 6 * Math.PI / 180, r1 = big ? 39 : 41.5, r2 = 44;
+    s += `<line x1="${(50 + r1 * Math.sin(a)).toFixed(2)}" y1="${(50 - r1 * Math.cos(a)).toFixed(2)}" x2="${(50 + r2 * Math.sin(a)).toFixed(2)}" y2="${(50 - r2 * Math.cos(a)).toFixed(2)}" stroke="#555" stroke-width="${big ? 1.8 : .7}"/>`;
+  }
+  for (let n = 1; n <= 12; n++) {
+    const a = n * 30 * Math.PI / 180;
+    s += `<text x="${(50 + 32 * Math.sin(a)).toFixed(2)}" y="${(50 - 32 * Math.cos(a)).toFixed(2)}" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="BIZ UDPGothic,sans-serif" fill="#222">${n}</text>`;
+  }
+  s += `<line x1="50" y1="50" x2="50" y2="27" stroke="#d6336c" stroke-width="5.5" stroke-linecap="round" transform="rotate(${ha} 50 50)"/>`;
+  s += `<line x1="50" y1="50" x2="50" y2="13" stroke="#1c5fd1" stroke-width="3" stroke-linecap="round" transform="rotate(${ma} 50 50)"/>`;
+  s += `<circle cx="50" cy="50" r="3.5" fill="#333"/>`;
+  return `<svg class="pic" viewBox="0 0 100 100">${s}</svg>`;
+}
+
+const COIN = {
+  1:   { d:20,   f:'#e6e9ed', s:'#9aa1a9' },
+  5:   { d:22,   f:'#e3bd4f', s:'#a8862a', hole:true },
+  10:  { d:23.5, f:'#c47c45', s:'#8a5127' },
+  50:  { d:21,   f:'#d3d8de', s:'#8f979f', hole:true },
+  100: { d:22.6, f:'#c3c9d0', s:'#858d96' },
+  500: { d:26.5, f:'#dbbd5e', s:'#a3872e' }
+};
+function moneySVG(v, scale) {
+  if (v === 1000) {
+    const w = (0.6 * scale).toFixed(3);
+    return `<svg viewBox="0 0 80 42" style="width:calc(var(--cs) * ${w})"><rect x="1.5" y="1.5" width="77" height="39" rx="3" fill="#a9c8ea" stroke="#4d7fb6" stroke-width="2"/><rect x="6" y="6" width="68" height="30" rx="2" fill="none" stroke="#4d7fb6" stroke-width="1"/><text x="40" y="20" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="BIZ UDPGothic,sans-serif" fill="#1e3f66">1000</text><text x="40" y="32" font-size="7" text-anchor="middle" dominant-baseline="central" font-family="BIZ UDPGothic,sans-serif" fill="#1e3f66">えん</text></svg>`;
+  }
+  const c = COIN[v], w = (c.d / 26.5 * 0.27 * scale).toFixed(3);
+  const fs = String(v).length >= 3 ? 9 : 10.5;
+  const ty = c.hole ? 22.5 : 15;
+  return `<svg viewBox="0 0 30 30" style="width:calc(var(--cs) * ${w})"><circle cx="15" cy="15" r="13.8" fill="${c.f}" stroke="${c.s}" stroke-width="1.6"/><circle cx="15" cy="15" r="11.3" fill="none" stroke="${c.s}" stroke-width=".5" opacity=".7"/>${c.hole ? `<circle cx="15" cy="12" r="3" fill="#fff" stroke="${c.s}" stroke-width=".8"/>` : ''}<text x="15" y="${ty}" font-size="${c.hole ? 7.5 : fs}" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="BIZ UDPGothic,sans-serif" fill="#3a2f20">${v}</text></svg>`;
+}
+function coinsHTML(list, scale) {
+  const sorted = list.slice().sort((a, b) => b - a);
+  return `<div class="coins">${sorted.map(v => moneySVG(v, scale)).join('')}</div>`;
+}
+
+/* ---------- もんだい を つくる ---------- */
+function N() { return NCHOICE[S.diff]; }
+function makeQ(key, text, say, right, wrongs) {
+  const all = shuffle([{ h: right, ok: true }, ...wrongs.map(h => ({ h, ok: false }))]);
+  return { key, text, say, choices: all.map(c => c.h), ans: all.findIndex(c => c.ok) };
+}
+function fillFrom(pool, need, primary) {
+  // primary（にて いる もの）を さきに、たりない ぶんを pool から
+  const out = sample(primary || [], need);
+  if (out.length < need) out.push(...sample(pool.filter(x => !out.includes(x)), need - out.length));
+  return out;
+}
+
+function genName() {
+  const a = pick(ITEMS), n = N() - 1;
+  let ds;
+  if (S.diff === 'easy') ds = fillFrom(ITEMS.filter(i => i.G !== a.G), n);
+  else if (S.diff === 'normal') ds = fillFrom(ITEMS.filter(i => i !== a), n);
+  else ds = fillFrom(ITEMS.filter(i => i !== a && i.G === a.G), n, ITEMS.filter(i => i !== a && i.g === a.g)); // おなじ なかまの なかから
+  return makeQ('name:' + a.n, `「<span class="em">${a.n}</span>」は どれ？`, `${a.n}は、どれ？`, emoHTML(a.e), ds.map(d => emoHTML(d.e)));
+}
+
+function genNakama() {
+  const def = pick(NAKAMA), n = N() - 1;
+  const a = pick(ITEMS.filter(def.ans));
+  const far = ITEMS.filter(def.far);
+  let ds;
+  if (S.diff === 'hard' && def.near) ds = fillFrom(far, n, ITEMS.filter(def.near));
+  else if (S.diff === 'easy') {
+    // やさしい：ちがう なかまから ばらばらに
+    ds = fillFrom(far, n);
+  } else ds = fillFrom(far, n);
+  return makeQ('nakama:' + def.id, `<span class="em">${def.w}</span>は どれ？`, `${def.w}は、どれ？`, emoHTML(a.e), ds.map(d => emoHTML(d.e)));
+}
+
+function genUse() {
+  const u = pick(USE), n = N() - 1;
+  const a = byE(pick(u.a));
+  const bad = new Set([...u.a, ...(u.ng || [])]);
+  const ok = i => !bad.has(i.e) && !(u.ngG || []).includes(i.G);
+  const ansG = new Set(u.a.map(e => byE(e).G));
+  let ds;
+  if (S.diff === 'easy') ds = fillFrom(ITEMS.filter(i => ok(i) && !ansG.has(i.G)), n);
+  else if (S.diff === 'normal') ds = fillFrom(ITEMS.filter(ok), n);
+  else ds = fillFrom(ITEMS.filter(ok), n, ITEMS.filter(i => ok(i) && ansG.has(i.G)));
+  const noun = /くるま/.test(u.s) && /運ぶ|消す/.test(u.s) ? 'くるま' : 'もの';
+  return makeQ('use:' + u.q, `<span class="em">${u.q}</span> ${noun}は どれ？`, u.s, emoHTML(a.e), ds.map(d => emoHTML(d.e)));
+}
+
+function genColor() {
+  const n = N() - 1;
+  if (S.diff === 'easy') {
+    if (Math.random() < 0.5) { // かたち だけ
+      const [a, ...ds] = sample(SHAPES, n + 1);
+      const col = pick(COLORS).c;
+      return makeQ('shape:' + a.id, `<span class="em">${a.n}</span>は どれ？`, `${a.n}は、どれ？`, shapeSVG(a.id, col), ds.map(d => shapeSVG(d.id, col)));
+    } else { // いろ だけ（おなじ かたち）
+      const [a, ...ds] = sample(COLORS, n + 1);
+      const sh = pick(SHAPES).id;
+      return makeQ('color:' + a.n, `<span class="em">${a.n}</span>は どれ？`, `${a.n}は、どれ？`, shapeSVG(sh, a.c), ds.map(d => shapeSVG(sh, d.c)));
+    }
+  }
+  const ac = pick(COLORS), as = pick(SHAPES);
+  const combos = [];
+  for (const c of COLORS) for (const s of SHAPES) if (!(c === ac && s === as)) combos.push({ c, s });
+  const near = combos.filter(x => x.c === ac || x.s === as);
+  const ds = S.diff === 'hard' ? fillFrom(combos, n, near) : fillFrom(combos, n);
+  return makeQ('cs:' + ac.n + as.id, `<span class="em">${ac.a} ${as.n}</span>は どれ？`, `${ac.a}${as.n}は、どれ？`, shapeSVG(as.id, ac.c), ds.map(d => shapeSVG(d.s.id, d.c.c)));
+}
+
+function genCount() {
+  const n = N() - 1, e = pick(COUNT_EMO);
+  let k, ds;
+  if (S.diff === 'easy') {
+    k = 1 + rnd(5);
+    const cand = [1,2,3,4,5].filter(x => Math.abs(x - k) >= 2);
+    ds = sample(cand, n);
+  } else if (S.diff === 'normal') {
+    k = 1 + rnd(10);
+    ds = sample([1,2,3,4,5,6,7,8,9,10].filter(x => x !== k), n);
+  } else {
+    k = 3 + rnd(8);
+    const cand = [1,2,3,4,5,6,7,8,9,10].filter(x => x !== k).sort((x, y) => Math.abs(x - k) - Math.abs(y - k) || Math.random() - .5);
+    ds = cand.slice(0, n);
+  }
+  const two = S.diff !== 'easy';
+  return makeQ('count:' + k, `<span class="em">${k}こ</span> あるのは どれ？`, `${k}個あるのは、どれ？`, countSVG(k, e, two), ds.map(d => countSVG(d, e, two)));
+}
+
+function timeLabel(h, m) {
+  if (m === 0) return { t: `${h}じ`, s: `${h}時` };
+  if (m === 30 && S.diff !== 'hard') return { t: `${h}じはん`, s: `${h}時半` };
+  return { t: `${h}じ${m}${m % 10 === 0 ? 'ぷん' : 'ふん'}`, s: `${h}時${m}分` };
+}
+const wrapH = h => ((h - 1 + 12) % 12) + 1;
+function genClock() {
+  const n = N() - 1;
+  let h = 1 + rnd(12), m, cand = [];
+  const k = (hh, mm) => hh + ':' + mm;
+  if (S.diff === 'easy') {
+    m = 0;
+    for (let x = 1; x <= 12; x++) { const d = Math.min(Math.abs(x - h), 12 - Math.abs(x - h)); if (d >= 2) cand.push([x, 0]); }
+    cand = shuffle(cand);
+  } else if (S.diff === 'normal') {
+    m = pick([0, 30]);
+    const om = m ? 0 : 30;
+    cand.push([h, om], [wrapH(h + 1), m], [wrapH(h - 1), m], [wrapH(h + 1), om], [wrapH(h - 1), om]);
+    cand = shuffle(cand);
+    for (let x = 1; x <= 12; x++) cand.push([x, pick([0, 30])]);
+  } else {
+    m = 5 * rnd(12);
+    const near = [];
+    const ms = shuffle([0,5,10,15,20,25,30,35,40,45,50,55].filter(x => x !== m)).slice(0, 2);
+    ms.forEach(x => near.push([h, x]));
+    near.push([wrapH(h + 1), m], [wrapH(h - 1), m]);
+    // はりの よみまちがい（みじかい はり と ながい はり を いれかえ）
+    const sh = m === 0 ? 12 : m / 5, sm = (h % 12) * 5;
+    near.push([sh, sm]);
+    if (m === 45 || m === 50 || m === 55) near.push([wrapH(h + 1), m]);
+    cand = shuffle(near);
+    for (let i = 0; i < 30; i++) cand.push([1 + rnd(12), 5 * rnd(12)]);
+  }
+  const seen = new Set([k(h, m)]), ds = [];
+  for (const [hh, mm] of cand) { if (ds.length >= n) break; const kk = k(hh, mm); if (!seen.has(kk)) { seen.add(kk); ds.push([hh, mm]); } }
+  const L = timeLabel(h, m);
+  return makeQ('clock:' + k(h, m), `<span class="em">${L.t}</span>は どれ？`, `${L.s}は、どれ？`, clockSVG(h, m), ds.map(([hh, mm]) => clockSVG(hh, mm)));
+}
+
+const DENOM = [1, 5, 10, 50, 100, 500, 1000];
+const sum = a => a.reduce((x, y) => x + y, 0);
+function randCombo(pool, cmin, cmax) {
+  const c = cmin + rnd(cmax - cmin + 1), out = [];
+  for (let i = 0; i < c; i++) { let v = pick(pool); if (v === 1000 && out.includes(1000)) v = 100; out.push(v); }
+  return out;
+}
+function mutate(combo, pool) {
+  const res = [];
+  combo.forEach((v, i) => {
+    const di = DENOM.indexOf(v);
+    [DENOM[di - 1], DENOM[di + 1]].forEach(nv => { if (nv && pool.includes(nv)) { const c = combo.slice(); c[i] = nv; res.push(c); } });
+    if (combo.length > 2) { const c = combo.slice(); c.splice(i, 1); res.push(c); }
+  });
+  pool.filter(v => v <= 100).forEach(v => { if (combo.length < 5) res.push(combo.concat([v])); });
+  return shuffle(res);
+}
+function genMoney() {
+  const n = N() - 1;
+  if (S.diff === 'easy') {
+    const [a, ...ds] = sample(DENOM, n + 1);
+    return makeQ('money1:' + a, `<span class="em">${a}えん</span>は どれ？`, `${a}円は、どれ？`, coinsHTML([a], a === 1000 ? 1.35 : 2.6), ds.map(d => coinsHTML([d], d === 1000 ? 1.35 : 2.6)));
+  }
+  const pool = S.diff === 'normal' ? [1, 5, 10, 50, 100] : DENOM;
+  const ans = S.diff === 'normal' ? randCombo(pool, 2, 3) : randCombo(pool, 3, 4);
+  const T = sum(ans);
+  const seen = new Set([T]), ds = [];
+  const cands = S.diff === 'hard' ? mutate(ans, pool) : shuffle(mutate(ans, pool)).slice(0, 2);
+  for (let i = 0; i < 60; i++) cands.push(S.diff === 'normal' ? randCombo(pool, 2, 3) : randCombo(pool, 2, 5));
+  for (const c of cands) { if (ds.length >= n) break; const t = sum(c); if (!seen.has(t) && c.length >= 1 && c.filter(v => v === 1000).length <= 1) { seen.add(t); ds.push(c); } }
+  const sc = S.diff === 'hard' ? 0.95 : 1.15;
+  return makeQ('money:' + T, `あわせて <span class="em">${T}えん</span>に なるのは どれ？`, `合わせて${T}円になるのは、どれ？`, coinsHTML(ans, sc), ds.map(d => coinsHTML(d, sc)));
+}
+
+const CATS = [
+  { id:'name',   label:'なまえ',       icon:'🍎', gen:genName },
+  { id:'nakama', label:'なかま',       icon:'🚗', gen:genNakama },
+  { id:'use',    label:'つかいかた',   icon:'✂️', gen:genUse },
+  { id:'color',  label:'いろ・かたち', icon:'🔺', gen:genColor },
+  { id:'count',  label:'かず',         icon:'🍙', gen:genCount },
+  { id:'clock',  label:'とけい',       icon:'🕒', gen:genClock },
+  { id:'money',  label:'おかね',       icon:'💴', gen:genMoney }
+];
+
+/* ---------- おと・よみあげ ---------- */
+let AC = null;
+function audioInit() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function tone(seq, type) {
+  if (!S.sound || !AC) return;
+  try {
+    let t = AC.currentTime;
+    for (const [f, d] of seq) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.85;
+    }
+  } catch (e) {}
+}
+const sOK = () => tone([[784, .12], [1047, .22]], 'triangle');
+const sNG = () => tone([[260, .16], [200, .22]], 'square');
+const sEnd = () => tone([[523, .14], [659, .14], [784, .14], [1047, .35]], 'triangle');
+let voiceJa = null;
+function pickVoice() { try { const vs = speechSynthesis.getVoices(); voiceJa = vs.find(v => /ja/i.test(v.lang)) || null; } catch (e) {} }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(t) {
+  if (!('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; if (voiceJa) u.voice = voiceJa; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* ---------- スタート画面 ---------- */
+function load() { try { const d = JSON.parse(localStorage.getItem('koredore-set') || '{}'); if (d.cats) S.cats = new Set(d.cats); ['mode','diff','play','speak','sound'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; }); } catch (e) {} }
+function save() { try { localStorage.setItem('koredore-set', JSON.stringify({ mode:S.mode, diff:S.diff, play:S.play, speak:S.speak, sound:S.sound, cats:[...S.cats] })); } catch (e) {} }
+function bestKey() { return [S.diff, S.play, [...S.cats].sort().join('+')].join('|'); }
+function getBest() { try { return JSON.parse(localStorage.getItem('koredore-best') || '{}')[bestKey()] || null; } catch (e) { return null; } }
+function setBest(v) { try { const all = JSON.parse(localStorage.getItem('koredore-best') || '{}'); all[bestKey()] = v; localStorage.setItem('koredore-best', JSON.stringify(all)); } catch (e) {} }
+
+function drawStart() {
+  document.querySelectorAll('.seg').forEach(seg => {
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('sel', S[seg.dataset.key] === b.dataset.v));
+  });
+  $('#chips').innerHTML = CATS.map(c => `<button data-c="${c.id}" class="${S.cats.has(c.id) ? 'sel' : ''}"><span class="emo">${c.icon}</span>${c.label}</button>`).join('');
+  $('#chipnote').textContent = S.cats.size === CATS.length ? 'ぜんぶ まぜて でるよ' : S.cats.size === 1 ? 'この おだいだけ でるよ' : `えらんだ ${S.cats.size}つを まぜて でるよ`;
+  $('#tgSpeak').classList.toggle('sel', S.speak); $('#tgSpeak').textContent = '🔊 おだいを よみあげる：' + (S.speak ? 'オン' : 'オフ');
+  $('#tgSound').classList.toggle('sel', S.sound); $('#tgSound').textContent = '🎵 こうかおん：' + (S.sound ? 'オン' : 'オフ');
+  const b = S.mode === 'solo' ? getBest() : null;
+  $('#bestLine').textContent = b ? (S.play === 'q10' ? `じこベスト：${b.score}もん せいかい・${b.time}びょう` : `じこベスト：60びょうで ${b.score}もん`) : '';
+}
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S[seg.dataset.key] = b.dataset.v; save(); drawStart();
+}));
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.c;
+  if (S.cats.has(id)) { if (S.cats.size > 1) S.cats.delete(id); } else S.cats.add(id);
+  save(); drawStart();
+});
+$('#tgSpeak').onclick = () => { S.speak = !S.speak; save(); drawStart(); };
+$('#tgSound').onclick = () => { S.sound = !S.sound; save(); drawStart(); };
+
+/* ---------- ゲーム ---------- */
+let G = null;
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+
+function startGame() {
+  audioInit();
+  const np = S.mode === 'duo' ? 2 : 1;
+  G = {
+    players: Array.from({ length: np }, (_, i) => ({ ...PLAYERS[i], score: 0, asked: 0, miss: 0, time: 0, left: TIME_LIMIT, hist: [] })),
+    cur: 0, q: null, locked: true, paused: false, recent: [], qTime: 0, hinted: false, wrongThis: 0, over: false
+  };
+  show('game');
+  if (np === 2 && S.play === 't60') { openHandoff(0); return; }
+  if (np === 2) { showBanner(() => nextQuestion(true)); return; }
+  nextQuestion(true);
+}
+
+function P() { return G.players[G.cur]; }
+
+function nextQuestion(viaGesture) {
+  const cats = CATS.filter(c => S.cats.has(c.id));
+  let q;
+  for (let t = 0; t < 12; t++) { q = pick(cats).gen(); if (!G.recent.includes(q.key)) break; }
+  G.recent.push(q.key); if (G.recent.length > 6) G.recent.shift();
+  G.q = q; G.locked = false; G.qTime = 0; G.hinted = false; G.wrongThis = 0;
+  $('#qtext').innerHTML = q.text;
+  $('#cards').innerHTML = q.choices.map((h, i) => `<button class="card" data-i="${i}" aria-label="${i + 1}ばんめ">${h}<span class="mark o"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#e03131" stroke-width="9"/></svg></span><span class="mark x"><svg viewBox="0 0 100 100"><path d="M20 20 L80 80 M80 20 L20 80" stroke="#1c6fd1" stroke-width="10" stroke-linecap="round"/></svg></span></button>`).join('');
+  drawTop(); layout();
+  if (S.speak) speak(q.say);
+}
+
+function layout() {
+  if (!G || !G.q) return;
+  const wrap = $('#cardsWrap'), cards = $('#cards');
+  const cs = getComputedStyle(wrap);
+  const W = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6;
+  const n = G.q.choices.length, gap = Math.max(10, Math.min(W, H) * 0.03);
+  let best = { s: 0, c: n };
+  for (let c = 1; c <= n; c++) {
+    if (n % c) continue;
+    const r = n / c, s = Math.min((W - gap * (c - 1)) / c, (H - gap * (r - 1)) / r);
+    if (s > best.s) best = { s, c };
+  }
+  const s = Math.max(60, Math.min(best.s, 420));
+  cards.style.setProperty('--cs', s + 'px');
+  cards.style.gridTemplateColumns = `repeat(${best.c}, ${s}px)`;
+  cards.style.gap = gap + 'px';
+}
+window.addEventListener('resize', layout);
+
+function drawTop() {
+  const duo = G.players.length === 2, p = P();
+  $('#game').className = 'screen on ' + (duo ? p.cls : '');
+  const tag = $('#ptag');
+  tag.className = 'ptag ' + (duo ? p.cls : 'solo');
+  tag.textContent = duo ? `${p.name} の ばん` : 'ひとり';
+  let h = '';
+  if (S.play === 'q10') {
+    if (duo) {
+      h = G.players.map((pl, i) => `<span class="prog"><span class="who ${pl.cls} ${i === G.cur ? 'act' : ''}">${pl.name}</span>${Math.min(pl.asked + (i === G.cur ? 1 : 0), Q_PER_PLAYER)}/${Q_PER_PLAYER}</span>`).join('');
+    } else {
+      const dots = Array.from({ length: Q_PER_PLAYER }, (_, i) => `<i class="${i < p.asked ? (p.hist[i] ? 'good' : 'done') : ''}"></i>`).join('');
+      h = `<span class="prog"><span class="dots">${dots}</span>${Math.min(p.asked + 1, Q_PER_PLAYER)} / ${Q_PER_PLAYER}もん</span>`;
+    }
+  } else {
+    const left = Math.max(0, Math.ceil(p.left));
+    h = `<span class="prog">せいかい ${p.score}</span><span class="timer"><span class="tbar"><b id="tb" class="${p.left <= 10 ? 'low' : ''}" style="width:${p.left / TIME_LIMIT * 100}%"></b></span><span id="tsec">のこり ${left}びょう</span></span>`;
+  }
+  $('#status').innerHTML = h;
+}
+
+$('#cards').addEventListener('pointerdown', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  e.preventDefault();
+  tap(+c.dataset.i);
+});
+$('#sayBtn').onclick = () => { audioInit(); if (G && G.q) speak(G.q.say); };
+
+function praise() {
+  const el = $('#praise'); el.textContent = pick(['せいかい！', 'やったね！', 'いいね！', 'すごい！']);
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(praise.t); praise.t = setTimeout(() => el.classList.remove('on'), 650);
+}
+
+function tap(i) {
+  if (!G || G.locked || G.paused || G.over) return;
+  const q = G.q, cards = $('#cards').children, card = cards[i];
+  if (!card || card.classList.contains('ng')) return;
+  const p = P();
+  if (i === q.ans) {
+    G.locked = true;
+    const first = G.wrongThis === 0;
+    if (first) p.score++;
+    card.classList.remove('hint'); card.classList.add('ok');
+    sOK(); if (first) praise();
+    setTimeout(finishQ, 750, first);
+  } else {
+    G.wrongThis++; p.miss++;
+    card.classList.add('ng', 'shake');
+    sNG();
+    if (S.diff === 'hard') {
+      G.locked = true;
+      cards[q.ans].classList.add('show');
+      setTimeout(finishQ, 1400, false);
+    } else if (S.diff === 'easy') {
+      cards[q.ans].classList.add('hint'); G.hinted = true;
+    }
+  }
+}
+
+function finishQ(good) {
+  if (!G || G.over) return;
+  const p = P();
+  p.asked++; p.hist.push(!!good);
+  const duo = G.players.length === 2;
+  if (S.play === 'q10') {
+    if (G.players.every(pl => pl.asked >= Q_PER_PLAYER)) return endGame();
+    if (duo) { G.cur = 1 - G.cur; showBanner(() => nextQuestion()); return; }
+    nextQuestion();
+  } else {
+    if (p.left <= 0) return timeUp();
+    nextQuestion();
+  }
+}
+
+function showBanner(after) {
+  G.paused = true; G.locked = true;
+  const p = P();
+  $('#qtext').innerHTML = ''; $('#cards').innerHTML = '';
+  drawTop();
+  const b = $('#banner'), t = $('#bannerTxt');
+  t.textContent = `${p.name} の ばん`; t.style.background = p.cls === 'p0' ? 'var(--p0)' : 'var(--p1)';
+  b.classList.add('on');
+  setTimeout(() => { b.classList.remove('on'); if (!G || G.over) return; G.paused = false; after(); }, 900);
+}
+
+function openHandoff(idx) {
+  G.paused = true; G.locked = true; G.cur = idx;
+  const p = P();
+  $('#qtext').innerHTML = ''; $('#cards').innerHTML = '';
+  drawTop();
+  $('#handTitle').textContent = idx === 0 ? `さいしょは ${p.name} の ばん！` : `つぎは ${p.name} の ばん！`;
+  const btn = $('#handGo'); btn.className = idx === 0 ? 'b-p0' : 'b-p1';
+  $('#handOv').classList.add('on');
+}
+$('#handGo').onclick = () => {
+  $('#handOv').classList.remove('on');
+  audioInit();
+  G.paused = false; nextQuestion(true);
+};
+
+function timeUp() {
+  G.locked = true;
+  if (G.players.length === 2 && G.cur === 0) { sEnd(); openHandoff(1); return; }
+  endGame();
+}
+
+/* じかん（1/30びょうで くぎる） */
+let last = performance.now();
+function loop(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 1 / 30) dt = 1 / 30;
+  if (G && !G.over && !G.paused && G.q) {
+    const p = P();
+    if (!G.locked) {
+      G.qTime += dt;
+      if (S.play === 'q10') p.time += dt;
+      if (S.diff === 'easy' && !G.hinted && G.qTime > 7) {
+        G.hinted = true; const c = $('#cards').children[G.q.ans]; if (c) c.classList.add('hint');
+      }
+    }
+    if (S.play === 't60' && $('#quitOv').classList.contains('on') === false) {
+      p.left -= dt;
+      const tb = $('#tb'), ts = $('#tsec');
+      if (tb) { tb.style.width = Math.max(0, p.left / TIME_LIMIT * 100) + '%'; tb.classList.toggle('low', p.left <= 10); }
+      if (ts) ts.textContent = `のこり ${Math.max(0, Math.ceil(p.left))}びょう`;
+      if (p.left <= 0 && !G.locked) timeUp();
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function stars(p) {
+  const rate = p.asked ? p.score / (S.play === 'q10' ? Q_PER_PLAYER : Math.max(p.asked, 1)) : 0;
+  let s = rate >= 0.9 ? 3 : rate >= 0.6 ? 2 : 1;
+  if (S.play === 't60') s = p.score >= 15 && rate >= 0.8 ? 3 : p.score >= 8 && rate >= 0.6 ? 2 : 1;
+  return '<span>' + '★'.repeat(s) + '</span><span class="off">' + '★'.repeat(3 - s) + '</span>';
+}
+
+function endGame() {
+  G.over = true; G.locked = true;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  sEnd();
+  const duo = G.players.length === 2;
+  let newBest = false;
+  if (!duo) {
+    const p = G.players[0], b = getBest(), t = Math.round(p.time);
+    if (S.play === 'q10') { if (!b || p.score > b.score || (p.score === b.score && t < b.time)) { setBest({ score: p.score, time: t }); newBest = true; } }
+    else if (!b || p.score > b.score) { setBest({ score: p.score }); newBest = true; }
+  }
+  $('#resBody').innerHTML = G.players.map(p => {
+    const big = S.play === 'q10' ? `${p.score}<small> / ${Q_PER_PLAYER}もん</small>` : `${p.score}<small>もん せいかい</small>`;
+    const det = S.play === 'q10' ? `かかった じかん ${Math.round(p.time)}びょう` : `60びょうで ${p.asked}もん ちょうせん`;
+    return `<div class="rcard ${duo ? p.cls : ''}"><div class="nm">${duo ? p.name : 'けっか'}</div><div class="big">${big}</div><div class="stars">${stars(p)}</div><div class="det">${det}</div>${!duo && newBest ? '<div class="newb">じこベスト！</div>' : ''}</div>`;
+  }).join('');
+  let title = 'おしまい！';
+  if (duo) {
+    const [a, b] = G.players;
+    const sa = a.score, sb = b.score;
+    if (sa === sb && S.play === 'q10' && Math.round(a.time) !== Math.round(b.time)) title = (a.time < b.time ? a.name : b.name) + ' の かち！（はやさで）';
+    else if (sa === sb) title = 'ひきわけ！ どちらも すごい！';
+    else title = (sa > sb ? a.name : b.name) + ' の かち！';
+  } else {
+    const p = G.players[0];
+    title = p.score === (S.play === 'q10' ? Q_PER_PLAYER : -1) ? 'ぜんもん せいかい！' : 'おしまい！ よく がんばったね';
+  }
+  $('#resTitle').textContent = title;
+  show('result');
+}
+
+$('#goBtn').onclick = () => { startGame(); };
+$('#againBtn').onclick = () => { startGame(); };
+$('#homeBtn').onclick = () => { G = null; drawStart(); show('start'); };
+$('#quitBtn').onclick = () => { if (!G) return; G.paused = true; $('#quitOv').classList.add('on'); };
+$('#quitNo').onclick = () => { $('#quitOv').classList.remove('on'); if (G && !$('#handOv').classList.contains('on')) G.paused = false; };
+$('#quitYes').onclick = () => { $('#quitOv').classList.remove('on'); $('#handOv').classList.remove('on'); try { speechSynthesis.cancel(); } catch (e) {} if (G) G.over = true; G = null; drawStart(); show('start'); };
+
+load(); drawStart();
+
+/* ---------- テスト用 ---------- */
+window.__G = {
+  get state() { return G; }, S, CATS, ITEMS,
+  start(o) { Object.assign(S, o || {}); if (o && o.cats) S.cats = new Set(o.cats); startGame(); },
+  tap, answer() { return G && G.q ? G.q.ans : -1; },
+  gen(id) { return CATS.find(c => c.id === id).gen(); },
+  skipTime(sec) { if (G) P().left -= sec; }
+};
+</script>
+</body>
+</html>
